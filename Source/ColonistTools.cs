@@ -1,8 +1,16 @@
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using RimWorld;
 using UnityEngine;
 using Verse;
+
+public static class Diag
+{
+    public static int swapCalls, taps, swaps, findDraws;
+    public static bool swapPatched;
+    public static string error = "";
+}
 
 public class CTSettings : ModSettings
 {
@@ -20,7 +28,17 @@ public class CTMod : Mod
     public CTMod(ModContentPack content) : base(content)
     {
         S = GetSettings<CTSettings>();
-        new Harmony("me.colonisttools").PatchAll();
+        var h = new Harmony("me.colonisttools");
+        try
+        {
+            h.CreateClassProcessor(typeof(Swap_Patch)).Patch();
+            Diag.swapPatched = true;
+        }
+        catch (Exception e)
+        {
+            Diag.error = "Swap patch failed: " + e.Message;
+            Log.Error("[ColonistTools] " + e);
+        }
     }
 
     public override string SettingsCategory() { return "Colonist Tools"; }
@@ -31,6 +49,13 @@ public class CTMod : Mod
         l.Begin(rect);
         l.CheckboxLabeled("Tap-to-swap colonists on the colonist bar", ref S.swapMode,
             "When on, tap one colonist then another to swap them. Turn off to avoid accidental swaps.");
+        l.GapLine();
+        l.Label("Status");
+        l.Label("Swap patch applied: " + Diag.swapPatched);
+        l.Label("Colonist bar hook called: " + Diag.swapCalls + " times");
+        l.Label("Taps seen on colonists: " + Diag.taps + "   Swaps done: " + Diag.swaps);
+        l.Label("Find button draws: " + Diag.findDraws);
+        if (!Diag.error.NullOrEmpty()) l.Label("Error: " + Diag.error);
         l.End();
     }
 }
@@ -43,6 +68,7 @@ public static class Swap_Patch
 
     static bool Prefix(object[] __args)
     {
+        Diag.swapCalls++;
         if (!CTMod.S.swapMode)
         {
             first = null;
@@ -54,8 +80,10 @@ public static class Swap_Patch
 
         if (p == first) Widgets.DrawBox(rect.ExpandedBy(2f), 3);
 
-        if (Event.current.type == EventType.MouseUp && Event.current.button == 0 && Mouse.IsOver(rect))
+        if (Event.current.type == EventType.MouseDown && Event.current.button == 0
+            && rect.Contains(Event.current.mousePosition))
         {
+            Diag.taps++;
             Event.current.Use();
             if (first == null) first = p;
             else if (first == p) first = null;
@@ -82,16 +110,20 @@ public static class Swap_Patch
         list[j] = a;
         for (int k = 0; k < list.Count; k++) list[k].playerSettings.displayOrder = k;
         Find.ColonistBar.MarkColonistsDirty();
+        Diag.swaps++;
     }
 }
 
-// ---------- Find button ----------
-[HarmonyPatch(typeof(UIRoot_Play), "UIRootOnGUI")]
-public static class FindButton_Patch
+// ---------- Find button (no Harmony needed) ----------
+public class FindComponent : GameComponent
 {
-    static void Postfix()
+    public FindComponent(Game game) { }
+
+    public override void GameComponentOnGUI()
     {
         if (Current.ProgramState != ProgramState.Playing || Find.CurrentMap == null) return;
+        if (Event.current.type == EventType.Repaint) Diag.findDraws++;
+
         Rect r = new Rect(UI.screenWidth - 100f, 8f, 90f, 30f);
         if (Widgets.ButtonText(r, "Find") && !Find.WindowStack.IsOpen<Dialog_Find>())
             Find.WindowStack.Add(new Dialog_Find());
@@ -159,7 +191,7 @@ public class Dialog_Find : Window
             g.things.Add(t);
             g.count += t.stackCount > 0 ? t.stackCount : 1;
         }
-        groups.Sort((x, y) => string.Compare(x.label, y.label, System.StringComparison.OrdinalIgnoreCase));
+        groups.Sort((x, y) => string.Compare(x.label, y.label, StringComparison.OrdinalIgnoreCase));
     }
 
     public override void DoWindowContents(Rect inRect)
@@ -184,7 +216,7 @@ public class Dialog_Find : Window
 
         var shown = new List<Group>();
         foreach (Group g in groups)
-            if (filter.NullOrEmpty() || g.label.IndexOf(filter, System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (filter.NullOrEmpty() || g.label.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
                 shown.Add(g);
 
         Rect outRect = new Rect(0f, y, inRect.width, inRect.height - y);
