@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
@@ -16,6 +17,7 @@ public class CTMod : Mod
 {
     public static CTSettings S;
     Vector2 scroll;
+    Dictionary<int, string> bufs = new Dictionary<int, string>();
 
     public CTMod(ModContentPack content) : base(content)
     {
@@ -23,6 +25,12 @@ public class CTMod : Mod
     }
 
     public override string SettingsCategory() { return "Colonist Tools"; }
+
+    static void Apply(List<Pawn> pawns)
+    {
+        for (int k = 0; k < pawns.Count; k++) pawns[k].playerSettings.displayOrder = k;
+        Find.ColonistBar.MarkColonistsDirty();
+    }
 
     public override void DoSettingsWindowContents(Rect rect)
     {
@@ -36,36 +44,64 @@ public class CTMod : Mod
         foreach (var e in Find.ColonistBar.Entries)
             if (e.pawn != null && e.pawn.playerSettings != null) pawns.Add(e.pawn);
 
-        Widgets.Label(new Rect(rect.x, rect.y, rect.width, 30f),
-            "Tap Up or Down to move a colonist on the top bar:");
+        Widgets.Label(new Rect(rect.x, rect.y, rect.width, 28f),
+            "Number = place on the top bar. Use Top, Up, Down, Bottom, or type a place and tap Go.");
 
-        Rect outRect = new Rect(rect.x, rect.y + 36f, rect.width, rect.height - 36f);
-        Rect viewRect = new Rect(0f, 0f, outRect.width - 18f, pawns.Count * 40f);
+        if (Widgets.ButtonText(new Rect(rect.x, rect.y + 30f, 120f, 32f), "Sort A-Z"))
+        {
+            pawns.Sort((a, b) => string.Compare(a.LabelShort, b.LabelShort, StringComparison.OrdinalIgnoreCase));
+            Apply(pawns);
+        }
+        if (Widgets.ButtonText(new Rect(rect.x + 128f, rect.y + 30f, 120f, 32f), "Reverse"))
+        {
+            pawns.Reverse();
+            Apply(pawns);
+        }
 
-        int moveFrom = -1, moveTo = -1;
+        Rect outRect = new Rect(rect.x, rect.y + 68f, rect.width, rect.height - 68f);
+        Rect viewRect = new Rect(0f, 0f, outRect.width - 18f, pawns.Count * 84f);
+
+        int from = -1, to = -1;
         Widgets.BeginScrollView(outRect, ref scroll, viewRect);
         for (int i = 0; i < pawns.Count; i++)
         {
-            float y = i * 40f;
-            Widgets.Label(new Rect(0f, y + 6f, viewRect.width - 180f, 30f), (i + 1) + ". " + pawns[i].LabelShort);
-            if (i > 0 && Widgets.ButtonText(new Rect(viewRect.width - 170f, y, 80f, 34f), "Up"))
+            float y = i * 84f;
+            Pawn p = pawns[i];
+            int id = p.thingIDNumber;
+
+            Widgets.Label(new Rect(0f, y + 4f, viewRect.width - 200f, 30f), (i + 1) + ". " + p.LabelShort);
+
+            string buf;
+            if (!bufs.TryGetValue(id, out buf) || buf == null) buf = "";
+            Widgets.Label(new Rect(viewRect.width - 196f, y + 4f, 56f, 30f), "To #");
+            buf = Widgets.TextField(new Rect(viewRect.width - 140f, y + 2f, 56f, 30f), buf);
+            bufs[id] = buf;
+
+            if (Widgets.ButtonText(new Rect(viewRect.width - 80f, y + 2f, 76f, 30f), "Go"))
             {
-                moveFrom = i; moveTo = i - 1;
+                int n;
+                if (int.TryParse(buf, out n))
+                {
+                    from = i;
+                    to = Mathf.Clamp(n, 1, pawns.Count) - 1;
+                    bufs[id] = "";
+                }
             }
-            if (i < pawns.Count - 1 && Widgets.ButtonText(new Rect(viewRect.width - 84f, y, 80f, 34f), "Down"))
-            {
-                moveFrom = i; moveTo = i + 1;
-            }
+
+            float bw = (viewRect.width - 12f) / 4f;
+            if (i > 0 && Widgets.ButtonText(new Rect(0f, y + 40f, bw, 34f), "Top")) { from = i; to = 0; }
+            if (i > 0 && Widgets.ButtonText(new Rect(bw + 4f, y + 40f, bw, 34f), "Up")) { from = i; to = i - 1; }
+            if (i < pawns.Count - 1 && Widgets.ButtonText(new Rect(2 * (bw + 4f), y + 40f, bw, 34f), "Down")) { from = i; to = i + 1; }
+            if (i < pawns.Count - 1 && Widgets.ButtonText(new Rect(3 * (bw + 4f), y + 40f, bw, 34f), "Bottom")) { from = i; to = pawns.Count - 1; }
         }
         Widgets.EndScrollView();
 
-        if (moveFrom >= 0)
+        if (from >= 0 && to >= 0 && to != from)
         {
-            Pawn a = pawns[moveFrom];
-            pawns[moveFrom] = pawns[moveTo];
-            pawns[moveTo] = a;
-            for (int k = 0; k < pawns.Count; k++) pawns[k].playerSettings.displayOrder = k;
-            Find.ColonistBar.MarkColonistsDirty();
+            Pawn moved = pawns[from];
+            pawns.RemoveAt(from);
+            pawns.Insert(to, moved);
+            Apply(pawns);
         }
     }
 }
