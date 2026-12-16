@@ -204,7 +204,7 @@ public class MainTabWindow_CTFind : MainTabWindow
         if (Widgets.ButtonText(new Rect(inRect.width - 190f, y, 90f, 30f), "Refresh")) Refresh();
         if (Widgets.ButtonText(new Rect(inRect.width - 96f, y, 96f, 30f), "Z search"))
         {
-            Find.MainTabsRoot.EscapePressed();
+            Close();
             Find.WindowStack.Add(new Dialog_MapSearch(Find.CurrentMap));
         }
         y += 36f;
@@ -227,7 +227,7 @@ public class MainTabWindow_CTFind : MainTabWindow
                 cycle.TryGetValue(g.label, out idx);
                 Thing target = g.things[idx % g.things.Count];
                 cycle[g.label] = idx + 1;
-                Find.MainTabsRoot.EscapePressed();
+                Close();
                 CameraJumper.TryJumpAndSelect(target);
             }
         }
