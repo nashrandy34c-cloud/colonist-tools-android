@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <MainButtonDef>
+    <defName>CT_Find</defName>
+    <label>find</label>
+    <description>Find items, buildings and creatures on the map.</description>
+    <workerClass>MainButtonWorker_ToggleTab</workerClass>
+    <tabWindowClass>MainTabWindow_CTFind</tabWindowClass>
+    <order>96</order>
+    <validWithoutMap>false</validWithoutMap>
+    <minimized>false</minimized>
+  </MainButtonDef>
+  <MainButtonDef>
+    <defName>CT_Order</defName>
+    <label>order</label>
+    <description>Reorder the colonist bar.</description>
+    <workerClass>MainButtonWorker_ToggleTab</workerClass>
+    <tabWindowClass>MainTabWindow_CTOrder</tabWindowClass>
+    <order>97</order>
+    <validWithoutMap>false</validWithoutMap>
+    <minimized>false</minimized>
+  </MainButtonDef>
+</Defs>
