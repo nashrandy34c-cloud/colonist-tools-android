@@ -19,7 +19,10 @@ public static class RitualRolesInit
                 Log.Warning("[ColonistTools] Ritual roles: widget type not found");
                 return;
             }
-            MethodBase target = AccessTools.Method(widgetType, "TryAssignAnyRole");
+            // The method is declared on a shared base class, so walk up to find it
+            MethodBase target = null;
+            for (Type t = widgetType; t != null && target == null; t = t.BaseType)
+                target = AccessTools.DeclaredMethod(t, "TryAssignAnyRole");
             if (target == null)
             {
                 Log.Warning("[ColonistTools] Ritual roles: TryAssignAnyRole not found");
@@ -27,6 +30,7 @@ public static class RitualRolesInit
             }
             new Harmony("me.colonisttools.ritualroles").Patch(target,
                 prefix: new HarmonyMethod(typeof(TapRole_Patch), nameof(TapRole_Patch.Prefix)));
+            Log.Message("[ColonistTools] Ritual roles patch installed");
         }
         catch (Exception e)
         {
@@ -57,12 +61,17 @@ public static class TapRole_Patch
     public static bool Prefix(object __instance, Pawn p, ref bool __result)
     {
         if (__instance == null || p == null) return true;
+        if (__instance.GetType().Name != "PawnPsychicRitualRoleSelectionWidget") return true;
+        Log.Message("[ColonistTools] Ritual tap reached");
         try
         {
             FieldInfo f = AccessTools.Field(__instance.GetType(), "psychicRitualAssignments");
-            if (f == null) return true;
-            object a = f.GetValue(__instance);
-            if (a == null) return true;
+            object a = f == null ? null : f.GetValue(__instance);
+            if (a == null)
+            {
+                Log.Warning("[ColonistTools] Ritual roles: assignments not found");
+                return true;
+            }
 
             var options = new List<FloatMenuOption>();
             object dict = AccessTools.Property(a.GetType(), "RoleAssignments").GetValue(a, null);
