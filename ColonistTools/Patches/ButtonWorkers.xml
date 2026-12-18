@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationReplace">
+    <xpath>/Defs/MainButtonDef[defName="CT_Find"]/workerClass</xpath>
+    <value>
+      <workerClass>MainButtonWorker_CTFind</workerClass>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>/Defs/MainButtonDef[defName="CT_Order"]/workerClass</xpath>
+    <value>
+      <workerClass>MainButtonWorker_CTOrder</workerClass>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>/Defs/MainButtonDef[defName="CT_Squad"]/workerClass</xpath>
+    <value>
+      <workerClass>MainButtonWorker_CTSquad</workerClass>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>/Defs/MainButtonDef[defName="CT_SquadA"]/workerClass</xpath>
+    <value>
+      <workerClass>MainButtonWorker_CTSquadA</workerClass>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationReplace">
+    <xpath>/Defs/MainButtonDef[defName="CT_SquadB"]/workerClass</xpath>
+    <value>
+      <workerClass>MainButtonWorker_CTSquadB</workerClass>
+    </value>
+  </Operation>
+</Patch>
